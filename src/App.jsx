@@ -1,119 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { auth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from './firebase.js'
 
-// Frontend-only version: all data is saved in this browser (localStorage).
-// No backend and no login, so the library opens directly.
-const STORAGE_KEY = 'tool-lending-library-data'
-
-function newId(prefix) {
-  return `${prefix}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
-}
-
-function seedData() {
-  const now = Date.now()
-  const day = 86400000
-  const tools = [
-    { id: 'TOOL-DEMO1', name: 'Cordless Drill', category: 'Power Tools', condition: 'Good', total_qty: 3, created_at: new Date(now - 20 * day).toISOString() },
-    { id: 'TOOL-DEMO2', name: 'Angle Grinder', category: 'Power Tools', condition: 'Good', total_qty: 2, created_at: new Date(now - 18 * day).toISOString() },
-    { id: 'TOOL-DEMO3', name: 'Claw Hammer', category: 'Hand Tools', condition: 'New', total_qty: 5, created_at: new Date(now - 15 * day).toISOString() },
-    { id: 'TOOL-DEMO4', name: 'Garden Hose 15m', category: 'Garden', condition: 'Good', total_qty: 2, created_at: new Date(now - 12 * day).toISOString() },
-    { id: 'TOOL-DEMO5', name: 'Pressure Washer', category: 'Cleaning', condition: 'Fair', total_qty: 1, created_at: new Date(now - 10 * day).toISOString() },
-    { id: 'TOOL-DEMO6', name: 'Step Ladder', category: 'General', condition: 'Good', total_qty: 2, created_at: new Date(now - 8 * day).toISOString() },
-  ]
-  const members = [
-    { id: 'MEM-DEMO1', name: 'Rahul Sharma', phone: '9876543210', created_at: new Date(now - 14 * day).toISOString() },
-    { id: 'MEM-DEMO2', name: 'Priya Singh', phone: '9123456780', created_at: new Date(now - 9 * day).toISOString() },
-    { id: 'MEM-DEMO3', name: 'Amit Kumar', phone: '', created_at: new Date(now - 5 * day).toISOString() },
-  ]
-  const loans = [
-    { id: 'LOAN-DEMO1', tool_id: 'TOOL-DEMO1', member_id: 'MEM-DEMO1', borrowed_at: new Date(now - 3 * day).toISOString(), due_at: new Date(now + 4 * day).toISOString(), returned_at: null },
-    { id: 'LOAN-DEMO2', tool_id: 'TOOL-DEMO5', member_id: 'MEM-DEMO2', borrowed_at: new Date(now - 10 * day).toISOString(), due_at: new Date(now - 3 * day).toISOString(), returned_at: null },
-    { id: 'LOAN-DEMO3', tool_id: 'TOOL-DEMO3', member_id: 'MEM-DEMO3', borrowed_at: new Date(now - 12 * day).toISOString(), due_at: new Date(now - 5 * day).toISOString(), returned_at: new Date(now - 6 * day).toISOString() },
-  ]
-  return { tools, members, loans }
-}
-
-function loadStore() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      const data = JSON.parse(raw)
-      if (data && Array.isArray(data.tools) && Array.isArray(data.members) && Array.isArray(data.loans)) return data
-    }
-  } catch {
-    // fall through to seed data
-  }
-  const data = seedData()
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-  return data
-}
-
-function saveStore(data) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-}
-
-// Small local data layer with the same lending rules the app UI expects.
-async function localApi(path, options = {}) {
-  const method = options.method || 'GET'
-  const body = options.body ? JSON.parse(options.body) : {}
-  const data = loadStore()
-  const activeLoans = data.loans.filter((l) => !l.returned_at)
-  const borrowedOf = (toolId) => activeLoans.filter((l) => l.tool_id === toolId).length
-
-  if (path === '/api/state') return data
-
-  if (path === '/api/tools' && method === 'POST') {
-    if (!body.name) throw new Error('Tool name is required.')
-    if (!body.total_qty || Number(body.total_qty) < 1) throw new Error('Quantity must be at least 1.')
-    data.tools.unshift({ id: newId('TOOL'), ...body, total_qty: Number(body.total_qty), created_at: new Date().toISOString() })
-  } else if (path.startsWith('/api/tools/') && method === 'PATCH') {
-    const id = path.split('/').pop()
-    const tool = data.tools.find((t) => t.id === id)
-    if (!tool) throw new Error('Tool not found.')
-    if (Number(body.total_qty) < borrowedOf(id)) {
-      throw new Error(`Quantity cannot be less than ${borrowedOf(id)} tool(s) currently borrowed.`)
-    }
-    Object.assign(tool, body, { total_qty: Number(body.total_qty) })
-  } else if (path.startsWith('/api/tools/') && method === 'DELETE') {
-    const id = path.split('/').pop()
-    if (borrowedOf(id) > 0) throw new Error('This tool is currently borrowed and cannot be deleted.')
-    data.tools = data.tools.filter((t) => t.id !== id)
-  } else if (path === '/api/members' && method === 'POST') {
-    if (!body.name) throw new Error('Member name is required.')
-    data.members.unshift({ id: newId('MEM'), name: body.name, phone: body.phone || '', created_at: new Date().toISOString() })
-  } else if (path.startsWith('/api/members/') && method === 'DELETE') {
-    const id = path.split('/').pop()
-    if (activeLoans.some((l) => l.member_id === id)) {
-      throw new Error('This member still has borrowed tools and cannot be deleted.')
-    }
-    data.members = data.members.filter((m) => m.id !== id)
-  } else if (path === '/api/loans' && method === 'POST') {
-    const tool = data.tools.find((t) => t.id === body.tool_id)
-    const member = data.members.find((m) => m.id === body.member_id)
-    if (!tool) throw new Error('Tool not found.')
-    if (!member) throw new Error('Member not found.')
-    if (borrowedOf(tool.id) >= tool.total_qty) throw new Error('All copies of this tool are currently borrowed.')
-    const days = Number(body.days) || 7
-    data.loans.unshift({
-      id: newId('LOAN'),
-      tool_id: tool.id,
-      member_id: member.id,
-      borrowed_at: new Date().toISOString(),
-      due_at: new Date(Date.now() + days * 86400000).toISOString(),
-      returned_at: null,
-    })
-  } else if (path.startsWith('/api/loans/') && method === 'PATCH') {
-    const id = path.split('/').pop()
-    const loan = data.loans.find((l) => l.id === id)
-    if (!loan) throw new Error('Loan not found.')
-    if (loan.returned_at) throw new Error('This tool was already returned.')
-    loan.returned_at = new Date().toISOString()
-  } else {
-    throw new Error('Request failed. Please try again.')
-  }
-
-  saveStore(data)
-  return data
-}
+const API_BASE = window.location.hostname.endsWith('vercel.app')
+  ? 'https://tool-lending-library.pages.dev'
+  : ''
 
 const CATEGORIES = ['Power Tools', 'Hand Tools', 'Garden', 'Kitchen', 'Cleaning', 'General']
 const CONDITIONS = ['New', 'Good', 'Fair', 'Needs Repair']
@@ -134,6 +24,8 @@ function daysLeft(iso) {
 }
 
 export default function App() {
+  const [user, setUser] = useState(null)
+  const [authReady, setAuthReady] = useState(false)
   const [tab, setTab] = useState('tools')
   const [tools, setTools] = useState([])
   const [members, setMembers] = useState([])
@@ -148,7 +40,25 @@ export default function App() {
   const [memberForm, setMemberForm] = useState({ name: '', phone: '' })
   const [borrowForm, setBorrowForm] = useState({ tool_id: '', member_id: '', days: '7' })
 
-  const api = localApi
+  useEffect(() => onAuthStateChanged(auth, (u) => {
+    setUser(u)
+    setAuthReady(true)
+  }), [])
+
+  const api = useCallback(async (path, options = {}) => {
+    const token = await auth.currentUser.getIdToken()
+    const res = await fetch(API_BASE + path, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        ...(options.headers || {}),
+      },
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.message || 'Request failed. Please try again.')
+    return data
+  }, [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -165,8 +75,8 @@ export default function App() {
   }, [api])
 
   useEffect(() => {
-    load()
-  }, [load])
+    if (user) load()
+  }, [user, load])
 
   useEffect(() => {
     if (!toast) return undefined
@@ -312,20 +222,49 @@ export default function App() {
     if (ok) setBorrowForm({ tool_id: '', member_id: '', days: '7' })
   }
 
+  if (!authReady) {
+    return (
+      <div className="center-page">
+        <div className="spinner" role="status" aria-label="Loading" />
+        <p>Loading...</p>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return (
+      <div className="center-page">
+        <div className="login-card">
+          <div className="login-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z" fill="#231600" /></svg></div>
+          <h1>Tool Lending Library</h1>
+          <p className="muted">Staff sign-in to manage tools, members and loans.</p>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => signInWithPopup(auth, new GoogleAuthProvider()).catch(() => setToast('Sign-in failed. Please try again.'))}
+          >
+            Sign in with Google
+          </button>
+          {toast && <p className="form-error" role="alert">{toast}</p>}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="page">
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand">
-            <span className="brand-mark" aria-hidden="true">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#231600" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z" fill="#231600" stroke="none" />
-              </svg>
-            </span>
+            <span className="brand-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z" fill="#231600" /></svg></span>
             <div>
               <strong>Tool Lending Library</strong>
               <span>Community tool sharing desk</span>
             </div>
+          </div>
+          <div className="topbar-user">
+            <span>{user.email}</span>
+            <button type="button" className="ghost" onClick={() => signOut(auth)}>Logout</button>
           </div>
         </div>
       </header>

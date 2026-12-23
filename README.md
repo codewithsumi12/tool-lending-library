@@ -1,14 +1,14 @@
 # Tool Lending Library
 
-A tool lending system for a community library that opens directly in the
-browser — no login and no backend. Manage the complete lending workflow:
-tool catalogue, members, issuing tools with due dates, returns, overdue
-tracking and loan history. Data is saved in the browser (localStorage),
-so it stays on the same device and browser.
+A fullstack tool lending system for a community library. Staff sign in
+with Google and manage the complete lending workflow: tool catalogue,
+members, issuing tools with due dates, returns, overdue tracking and
+loan history. Data is stored in a Cloudflare D1 database behind a
+serverless API, so it is shared across devices.
 
 ## How to use
 
-1. Open the live site — it opens directly, no sign-in needed. Demo tools, members and loans are loaded the first time.
+1. Open the live site and sign in with Google (staff login). Demo tools, members and loans are loaded the first time.
 2. **Tools tab** — add tools with category, condition and quantity. Search
    and filter the catalogue, edit any tool, or delete it (a borrowed tool
    cannot be deleted). Availability updates automatically.
@@ -34,10 +34,11 @@ overdue and member counts.
 
 ## How data is stored
 
-There is no server or database. Tools, members and loans are kept in the
-browser's localStorage under the key `tool-lending-library-data`, with demo
-data loaded on first open. Clearing the browser storage resets the library
-back to the demo data.
+Tools, members and loans live in a Cloudflare D1 database. The React
+frontend (hosted on Vercel) calls the serverless API in `functions/`
+(hosted on Cloudflare Pages); every API request is verified with the
+staff member's Firebase Google sign-in token before touching the
+database. Demo data is seeded automatically on first use.
 
 ## Data model
 

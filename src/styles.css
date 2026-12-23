@@ -317,3 +317,35 @@ td .sub {
   .filters input { min-width: 0; width: 100%; }
   .loan-list, .member-list { grid-template-columns: 1fr; }
 }
+
+/* ---------- Login ---------- */
+.center-page {
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 16px; padding: 32px;
+  background:
+    radial-gradient(circle, rgba(255,255,255,0.07) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(160deg, #1b2a4a 0%, #101a30 100%);
+  color: #eef1f8;
+}
+.login-card {
+  background: #fff; color: var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 30px 60px rgba(0,0,0,0.35);
+  padding: 44px 38px;
+  max-width: 400px; width: 100%;
+  text-align: center;
+}
+.login-mark {
+  width: 68px; height: 68px; margin: 0 auto 18px;
+  background: var(--amber); border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 12px 24px rgba(245,158,11,0.4), inset 0 -3px 0 rgba(0,0,0,0.18);
+}
+.login-mark svg { width: 36px; height: 36px; }
+.login-card h1 { margin: 0 0 8px; font-size: 26px; font-weight: 800; }
+.login-card .primary { width: 100%; margin-top: 20px; }
+.form-error { color: #b91c1c; font-size: 14px; }
+.topbar-user .ghost { color: #e8edf8; border-color: rgba(255,255,255,0.4); padding: 7px 16px; }
+.topbar-user .ghost:hover { background: rgba(255,255,255,0.12); color: #fff; }
