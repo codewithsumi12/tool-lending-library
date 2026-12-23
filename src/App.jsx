@@ -317,14 +317,15 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand">
-            <span className="brand-mark" aria-hidden="true">TL</span>
+            <span className="brand-mark" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#231600" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z" fill="#231600" stroke="none" />
+              </svg>
+            </span>
             <div>
               <strong>Tool Lending Library</strong>
               <span>Community tool sharing desk</span>
             </div>
-          </div>
-          <div className="topbar-user">
-            <span>Data saved in this browser</span>
           </div>
         </div>
       </header>
