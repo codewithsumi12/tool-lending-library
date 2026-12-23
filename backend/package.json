@@ -1,0 +1,9 @@
+{
+  "name": "tool-lending-library-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Express backend for the Tool Lending Library fullstack module.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "cors": "^2.8.5", "express": "^4.21.2" }
+}
