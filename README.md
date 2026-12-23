@@ -1,13 +1,14 @@
 # Tool Lending Library
 
-A fullstack tool lending system for a community library. Staff sign in with
-Google and manage the complete lending workflow: tool catalogue, members,
-issuing tools with due dates, returns, overdue tracking and loan history.
-All data is stored in a real database.
+A tool lending system for a community library that opens directly in the
+browser — no login and no backend. Manage the complete lending workflow:
+tool catalogue, members, issuing tools with due dates, returns, overdue
+tracking and loan history. Data is saved in the browser (localStorage),
+so it stays on the same device and browser.
 
 ## How to use
 
-1. Open the live site and click **Sign in with Google**.
+1. Open the live site — it opens directly, no sign-in needed. Demo tools, members and loans are loaded the first time.
 2. **Tools tab** — add tools with category, condition and quantity. Search
    and filter the catalogue, edit any tool, or delete it (a borrowed tool
    cannot be deleted). Availability updates automatically.
@@ -23,28 +24,20 @@ All data is stored in a real database.
 The top summary bar always shows total tools, available copies, borrowed,
 overdue and member counts.
 
-## Business rules enforced by the backend
+## Business rules
 
-- A tool cannot be issued when all copies are borrowed (409).
-- Quantity cannot be reduced below the number currently borrowed (409).
-- Borrowed tools and members holding tools cannot be deleted (409).
-- Returning an already-returned loan is rejected (409).
-- Invalid inputs are rejected with structured JSON errors (400/404/409).
+- A tool cannot be issued when all copies are borrowed.
+- Quantity cannot be reduced below the number currently borrowed.
+- Borrowed tools and members holding tools cannot be deleted.
+- Returning an already-returned loan is rejected.
+- Invalid inputs are highlighted in red with helpful error text.
 
-## API
+## How data is stored
 
-| Method | Route | Purpose |
-| --- | --- | --- |
-| GET | `/api/state` | Tools, members and loans in one call |
-| POST | `/api/tools` | Create a tool |
-| PATCH | `/api/tools/:id` | Update a tool |
-| DELETE | `/api/tools/:id` | Delete a tool (guarded) |
-| POST | `/api/members` | Create a member |
-| DELETE | `/api/members/:id` | Delete a member (guarded) |
-| POST | `/api/loans` | Issue a tool (availability checked) |
-| PATCH | `/api/loans/:id` | Return a tool |
-
-All endpoints require a valid Firebase staff login token.
+There is no server or database. Tools, members and loans are kept in the
+browser's localStorage under the key `tool-lending-library-data`, with demo
+data loaded on first open. Clearing the browser storage resets the library
+back to the demo data.
 
 ## Data model
 
@@ -54,10 +47,9 @@ All endpoints require a valid Firebase staff login token.
 
 ## Tech stack
 
-- React + Vite frontend, plain CSS
-- Cloudflare Pages Functions API + D1 database (`tool-library-db`)
-- Firebase Authentication (Google sign-in) for staff access
-- Frontend also deployed on Vercel, calling the same API
+- React + Vite, plain CSS
+- Browser localStorage for data — no backend, no login
+- Deployed on Vercel (free)
 
 ## Run locally
 
@@ -68,7 +60,7 @@ npm run dev
 
 ## Notes
 
-- Inputs are sanitized against XSS on both frontend and backend.
+- Inputs are sanitized against XSS before saving.
 - Interactive elements have ARIA labels and are keyboard navigable.
 - Empty lists show "No data found" with a call to action; invalid fields
   are highlighted in red with helpful error text; a loading indicator is
