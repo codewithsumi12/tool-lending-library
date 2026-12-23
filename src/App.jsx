@@ -235,9 +235,9 @@ export default function App() {
     return (
       <div className="center-page">
         <div className="login-card">
-          <div className="login-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z" fill="#231600" /></svg></div>
+          <div className="login-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z" fill="#ffffff" /></svg></div>
           <h1>Tool Lending Library</h1>
-          <p className="muted">Staff sign-in to manage tools, members and loans.</p>
+          <p className="muted">Your community workshop, organised. Sign in to issue tools, track due dates and keep every shelf in order.</p>
           <button
             type="button"
             className="primary"
@@ -256,10 +256,10 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand">
-            <span className="brand-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z" fill="#231600" /></svg></span>
+            <span className="brand-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z" fill="#ffffff" /></svg></span>
             <div>
               <strong>Tool Lending Library</strong>
-              <span>Community tool sharing desk</span>
+              <span>Borrow tools. Build more. Return on time.</span>
             </div>
           </div>
           <div className="topbar-user">
