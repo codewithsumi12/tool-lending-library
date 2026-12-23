@@ -49,8 +49,9 @@ database. Demo data is seeded automatically on first use.
 ## Tech stack
 
 - React + Vite, plain CSS
-- Browser localStorage for data — no backend, no login
-- Deployed on Vercel (free)
+- Cloudflare Pages Functions API + D1 database
+- Firebase Google staff login (token verified on every API request)
+- Frontend deployed on Vercel, API on Cloudflare Pages (both free)
 
 ## Run locally
 
